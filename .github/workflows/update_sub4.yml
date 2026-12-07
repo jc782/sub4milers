@@ -87,8 +87,19 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add db.sqlite3 static/instagram/ docs/ build/
             git commit -m "Automated World Athletics sub-4 update ($(date -u +'%Y-%m-%d'))"
-            git pull --rebase origin "${GITHUB_REF_NAME}"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
+            for attempt in 1 2 3 4 5; do
+              git pull --rebase origin "${GITHUB_REF_NAME}"
+              if git push origin "HEAD:${GITHUB_REF_NAME}"; then
+                break
+              fi
+              if [ "$attempt" -eq 5 ]; then
+                echo "Failed to push after $attempt attempts."
+                exit 1
+              fi
+              delay=$((attempt * 10))
+              echo "Push attempt $attempt failed; retrying in ${delay}s..."
+              sleep "$delay"
+            done
           else
             echo "No new sub-4 performances found."
           fi
